@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Toko Online - Demo Panjang</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071028 0%,#071a2a 60%);color:#e6eef6;padding:28px}
+
+    /* Layout */
+    .app{max-width:1200px;margin:0 auto;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:12px;padding:20px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;gap:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .brand h1{margin:0;font-size:20px}
+    .search{flex:1}
+    .search input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    .tools{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);padding:10px 12px;border-radius:10px;color:#042;cursor:pointer;border:none;font-weight:600}
+
+    main{display:grid;grid-template-columns:260px 1fr 360px;gap:18px;margin-top:20px}
+
+    /* Sidebar */
+    .sidebar{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:10px}
+    .filter h3{margin:0 0 10px 0}
+    .category{display:flex;flex-direction:column;gap:8px}
+    .category button{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer;text-align:left}
+
+    /* Product Grid */
+    .products{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .card{background:var(--card);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .photo{height:160px;border-radius:8px;background:linear-gradient(135deg,#0ea5a4,#7c3aed);display:flex;align-items:end;justify-content:center;color:#042;font-weight:700;padding:8px}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .price{font-weight:800}
+    .add{background:rgba(255,255,255,0.06);border:none;padding:8px;border-radius:8px;cursor:pointer}
+
+    /* Cart */
+    .cart{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:10px;height:100%}
+    .cart h3{margin-top:0}
+    .cart-list{display:flex;flex-direction:column;gap:10px;max-height:44vh;overflow:auto;padding-right:6px}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .qty{display:flex;gap:6px;align-items:center}
+    .checkout{margin-top:12px;display:flex;gap:8px}
+
+    /* Product modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(3,7,18,0.6),rgba(3,7,18,0.8));z-index:60}
+    .modal.show{display:flex}
+    .modal-card{width:760px;background:#071022;padding:18px;border-radius:12px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    /* mobile */
+    @media (max-width:980px){main{grid-template-columns:1fr;}
+      .products{grid-template-columns:repeat(2,1fr)}
+      .cart{order:3}
+      .sidebar{order:2}
+    }
+    @media (max-width:600px){.products{grid-template-columns:1fr}}
+
+    /* little helpers */
+    .muted{color:var(--muted);font-size:13px}
+    .pill{background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:999px}
+    .empty{opacity:0.6;text-align:center;padding:10px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">TO</div>
+        <div>
+          <h1>Toko Demo - Belanja Cantik</h1>
+          <div class="muted">Demo toko lengkap: produk, keranjang, checkout</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="search" placeholder="Cari produk... contoh: sepatu, baju, HP" />
+      </div>
+
+      <div class="tools">
+        <button class="btn" id="btn-sample">Tambah sample produk</button>
+        <button class="btn" id="btn-clear">Kosongkan keranjang</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <div class="filter">
+          <h3>Filter</h3>
+          <div class="category" id="category-list"></div>
+          <h3 style="margin-top:12px">Sort</h3>
+          <select id="sort" style="width:100%;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04)">
+            <option value="popular">Terpopuler</option>
+            <option value="price-asc">Harga: Rendah &uarr;</option>
+            <option value="price-desc">Harga: Tinggi &darr;</option>
+          </select>
+        </div>
+      </aside>
+
+      <section>
+        <div class="products" id="products"></div>
+      </section>
+
+      <aside class="cart">
+        <h3>Keranjang</h3>
+        <div class="cart-list" id="cart-list"></div>
+        <div class="muted" id="cart-total">Total: Rp0</div>
+        <div class="checkout">
+          <button class="btn" id="btn-checkout">Checkout</button>
+          <button class="pill" id="btn-save">Simpan (local)</button>
+        </div>
+        <div style="margin-top:12px;font-size:13px;color:var(--muted)">Demo: klik produk untuk melihat detail. Data nggak terkirim ke server.</div>
+      </aside>
+    </main>
+
+    <!-- modal -->
+    <div class="modal" id="modal">
+      <div class="modal-card" role="dialog">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 id="modal-title">Produk</h3>
+          <button id="modal-close" class="pill">Tutup</button>
+        </div>
+        <div class="modal-grid" style="margin-top:12px">
+          <div>
+            <div id="modal-photo" style="height:320px;border-radius:10px;background:linear-gradient(135deg,#fb7185,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:800"></div>
+          </div>
+          <div>
+            <div id="modal-desc" class="muted"></div>
+            <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+              <div><strong id="modal-price">Rp0</strong></div>
+              <div>
+                <input id="modal-qty" type="number" min="1" value="1" style="width:70px;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04)" />
+                <button id="modal-add" class="btn">Tambah ke keranjang</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // sample data
+    const sampleProducts = [
+      {id:1,title:'Sneakers Retro',category:'Sepatu',price:325000,desc:'Sneakers nyaman, cocok buat jalan dan nongkrong.'},
+      {id:2,title:'Kaos Vintage',category:'Pakaian',price:75000,desc:'Kaos bahan katun, adem di badan.'},
+      {id:3,title:'Headset Gaming',category:'Elektronik',price:450000,desc:'Suara nendang, mic jernih.'},
+      {id:4,title:'Powerbank 20.000mAh',category:'Elektronik',price:150000,desc:'Isi baterai cepet, awet.'},
+      {id:5,title:'Jaket Bomber',category:'Pakaian',price:275000,desc:'Hangat, model keren.'},
+      {id:6,title:'Tas Ransel',category:'Aksesoris',price:185000,desc:'Cukup muat laptop 15", banyak kompartemen.'}
+    ];
+
+    // app state
+    let products = JSON.parse(localStorage.getItem('demo_products')) || sampleProducts.slice();
+    let cart = JSON.parse(localStorage.getItem('demo_cart')) || {};
+
+    const productsEl = document.getElementById('products');
+    const cartListEl = document.getElementById('cart-list');
+    const cartTotalEl = document.getElementById('cart-total');
+    const categoryListEl = document.getElementById('category-list');
+
+    function formatIDR(num){
+      return 'Rp' + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    }
+
+    function renderCategories(){
+      const cats = ['Semua',...new Set(products.map(p=>p.category))];
+      categoryListEl.innerHTML = '';
+      cats.forEach(cat => {
+        const b = document.createElement('button'); b.textContent = cat; b.addEventListener('click',()=>{filterByCat(cat)}); categoryListEl.appendChild(b);
+      })
+    }
+
+    function renderProducts(list=products){
+      productsEl.innerHTML='';
+      list.forEach(p=>{
+        const c=document.createElement('div'); c.className='card';
+        c.innerHTML=`
+          <div class="photo">${p.title}</div>
+          <div style="margin-top:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-weight:700">${p.title}</div>
+              <div class="price">${formatIDR(p.price)}</div>
+            </div>
+            <div class="muted" style="margin-top:6px">${p.category}</div>
+            <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center">
+              <button class="add" data-id="${p.id}">Tambah</button>
+              <button class="pill" data-id="${p.id}" data-detail>Detail</button>
+            </div>
+          </div>`;
+        productsEl.appendChild(c);
+      })
+    }
+
+    function renderCart(){
+      cartListEl.innerHTML='';
+      const ids=Object.keys(cart);
+      if(!ids.length){ cartListEl.innerHTML='<div class="empty">Keranjang kosong</div>'; cartTotalEl.textContent='Total: Rp0'; return }
+      let total=0;
+      ids.forEach(id=>{
+        const item = products.find(p=>p.id==id);
+        const qty = cart[id];
+        total += item.price * qty;
+        const div = document.createElement('div'); div.className='cart-item';
+        div.innerHTML = `
+          <div style="flex:1">
+            <div style="font-weight:700">${item.title}</div>
+            <div class="muted">${formatIDR(item.price)} x ${qty} = ${formatIDR(item.price*qty)}</div>
+          </div>
+          <div class="qty">
+            <button data-dec="${id}" class="pill">-</button>
+            <div class="pill">${qty}</div>
+            <button data-inc="${id}" class="pill">+</button>
+            <button data-remove="${id}" class="pill">hapus</button>
+          </div>`;
+        cartListEl.appendChild(div);
+      })
+      cartTotalEl.textContent='Total: '+formatIDR(total);
+    }
+
+    function saveState(){
+      localStorage.setItem('demo_cart',JSON.stringify(cart));
+      localStorage.setItem('demo_products',JSON.stringify(products));
+    }
+
+    // events
+    document.addEventListener('click',e=>{
+      if(e.target.dataset.id && e.target.classList.contains('add')){
+        const id = e.target.dataset.id; addToCart(id,1);
+      }
+      if(e.target.dataset.detail!==undefined){
+        const id = e.target.dataset.id; openModal(id);
+      }
+      if(e.target.dataset.inc){
+        cart[e.target.dataset.inc] = (cart[e.target.dataset.inc]||0)+1; renderCart(); saveState();
+      }
+      if(e.target.dataset.dec){
+        const id=e.target.dataset.dec; if(cart[id]>1) cart[id]--; else delete cart[id]; renderCart(); saveState();
+      }
+      if(e.target.dataset.remove){ delete cart[e.target.dataset.remove]; renderCart(); saveState(); }
+    })
+
+    function addToCart(id,qty=1){ cart[id] = (cart[id]||0)+Number(qty); renderCart(); saveState(); }
+
+    // modal
+    const modal = document.getElementById('modal');
+    function openModal(id){
+      const p = products.find(x=>x.id==id);
+      document.getElementById('modal-title').textContent = p.title;
+      document.getElementById('modal-desc').textContent = p.desc;
+      document.getElementById('modal-price').textContent = formatIDR(p.price);
+      document.getElementById('modal-photo').textContent = p.title;
+      modal.classList.add('show');
+      document.getElementById('modal-add').onclick = ()=>{ const q=document.getElementById('modal-qty').value; addToCart(p.id,q); modal.classList.remove('show'); }
+    }
+    document.getElementById('modal-close').addEventListener('click',()=>modal.classList.remove('show'))
+
+    // search & sort & filter
+    document.getElementById('search').addEventListener('input',e=>{
+      const q=e.target.value.toLowerCase(); renderProducts(products.filter(p=>p.title.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)));
+    })
+    document.getElementById('sort').addEventListener('change',e=>{
+      const v=e.target.value; let copy=products.slice();
+      if(v==='price-asc') copy.sort((a,b)=>a.price-b.price);
+      if(v==='price-desc') copy.sort((a,b)=>b.price-a.price);
+      renderProducts(copy);
+    })
+
+    function filterByCat(cat){ if(cat==='Semua') renderProducts(products); else renderProducts(products.filter(p=>p.category===cat)); }
+
+    // buttons
+    document.getElementById('btn-sample').addEventListener('click',()=>{
+      const nextId = Math.max(...products.map(p=>p.id))+1;
+      products.push({id:nextId,title:'Produk '+nextId,category:['Pakaian','Elektronik','Sepatu','Aksesoris'][Math.floor(Math.random()*4)],price:Math.floor(Math.random()*500000)+50000,desc:'Deskripsi acak untuk produk '+nextId});
+      renderProducts(); renderCategories(); saveState();
+    })
+    document.getElementById('btn-clear').addEventListener('click',()=>{ cart={}; renderCart(); saveState(); })
+
+    document.getElementById('btn-save').addEventListener('click',()=>{ alert('Disimpan di localStorage. Coba reload halaman.'); saveState(); })
+
+    document.getElementById('btn-checkout').addEventListener('click',()=>{
+      const ids = Object.keys(cart);
+      if(!ids.length){ alert('Keranjang kosong. Tambah produk dulu.'); return }
+      // sederhana: hitung total lalu munculkan form checkout
+      const total = ids.reduce((s,id)=> s + products.find(p=>p.id==id).price*cart[id],0);
+      const name = prompt('Nama pembeli:'); if(!name) return; const address = prompt('Alamat lengkap:'); if(!address) return;
+      alert('Terima kasih '+name+'! Total pembayaran '+formatIDR(total)+". Ini demo, nggak ada pembayaran sebenarnya.");
+      cart = {}; renderCart(); saveState();
+    })
+
+    // init
+    renderProducts(); renderCategories(); renderCart();
+
+    // helpful: seed more items if products < 6
+    if(products.length < 6){ for(let i=0;i<6-products.length;i++) document.getElementById('btn-sample').click(); }
+
+  </script>
+</body>
+</html>
